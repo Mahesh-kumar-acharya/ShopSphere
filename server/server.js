@@ -1,5 +1,5 @@
 const { loadEnv, env } = require('./config/env');
-const { connectDB } = require('./config/db');
+const connectDB = require('./config/db');
 
 loadEnv();
 

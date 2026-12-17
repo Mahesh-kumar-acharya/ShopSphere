@@ -17,6 +17,7 @@ router.post("/products", productCtrl.createProduct);
 router.put("/products/:id", productCtrl.updateProduct);
 router.delete("/products/:id", productCtrl.deleteProduct);
 router.post("/categories", productCtrl.createCategory);
+router.get("/categories/all", productCtrl.listAllCategoriesWithCount);
 
 // requests
 router.get("/requests", requestCtrl.listRequests);
