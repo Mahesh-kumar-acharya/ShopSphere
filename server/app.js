@@ -1,4 +1,6 @@
 const express = require('express');
+const fs = require('fs');
+const path = require('path');
 const helmet = require('helmet');
 const cors = require('cors');
 const morgan = require('morgan');
@@ -17,8 +19,18 @@ app.use(cookieParser());
 app.use(mongoSanitize());
 app.use(morgan(env.NODE_ENV === 'production' ? 'combined' : 'dev'));
 
+const allowedOrigins = [
+  env.CLIENT_URL,
+  'http://localhost:5173',
+  'http://localhost:4173',
+].filter(Boolean);
+
 app.use(cors({
-  origin: env.CLIENT_URL || 'http://localhost:5173',
+  origin: (origin, cb) => {
+    // Allow same-origin/no-origin (curl, health checks) and whitelisted origins
+    if (!origin || allowedOrigins.includes(origin)) return cb(null, true);
+    return cb(new Error(`CORS blocked for origin: ${origin}`));
+  },
   credentials: true,
 }));
 
@@ -36,6 +48,14 @@ app.get('/api/health', (req, res) => res.json({ status: 'ok', uptime: process.up
 
 // 404 for unknown API routes
 app.use('/api', (req, res) => res.status(404).json({ message: 'Route not found' }));
+
+// ---- Serve built frontend (single-service deploy on Render) ----
+const clientDist = path.join(__dirname, '..', 'client', 'dist');
+if (fs.existsSync(clientDist)) {
+  app.use(express.static(clientDist));
+  // SPA fallback: any non-API GET renders index.html (React Router)
+  app.get('*', (req, res) => res.sendFile(path.join(clientDist, 'index.html')));
+}
 
 app.use(errorMiddleware);
 
