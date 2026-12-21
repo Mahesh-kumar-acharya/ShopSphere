@@ -117,6 +117,49 @@ exports.myRequestById = async (req, res, next) => {
   }
 };
 
+/* Remove a single item from the customer's own purchase request.
+   Items have no _id (sub-docs use { _id: false }), so they are addressed
+   by their array index instead.
+   Allowed only while the request is still "new" (nothing reserved yet).
+   If it was the last item, the whole request is deleted. */
+exports.deleteRequestItem = async (req, res, next) => {
+  try {
+    const request = await PurchaseRequest.findOne({
+      _id: req.params.id,
+      customer: req.user._id,
+    });
+    if (!request) return res.status(404).json({ message: "Request not found" });
+    if (request.status !== "new") {
+      return res.status(409).json({
+        message: `Items can only be removed while the request is new (current status: ${request.status})`,
+      });
+    }
+
+    const idx = Number(req.params.itemIndex);
+    if (!Number.isInteger(idx) || idx < 0 || idx >= request.items.length) {
+      return res.status(404).json({ message: "Item not found" });
+    }
+
+    let deletedRequest = false;
+    await inventoryService.withTransaction(async (session) => {
+      request.items.splice(idx, 1);
+      if (request.items.length === 0) {
+        deletedRequest = true;
+        await request.deleteOne({ session });
+      } else {
+        await request.save({ session });
+      }
+    });
+
+    res.json({
+      deleted: deletedRequest,
+      request: deletedRequest ? null : request,
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
 /* ---------- Admin request APIs ---------- */
 
 exports.listRequests = async (req, res, next) => {

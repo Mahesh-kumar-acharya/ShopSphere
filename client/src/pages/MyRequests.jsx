@@ -11,6 +11,7 @@ export default function MyRequests() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [openId, setOpenId] = useState(null);
+  const [removingId, setRemovingId] = useState(null);
 
   const load = () => {
     setLoading(true);
@@ -22,6 +23,37 @@ export default function MyRequests() {
       .finally(() => setLoading(false));
   };
   useEffect(load, []);
+
+  /* Remove one item from a request; update the list in place.
+     Items have no _id in the DB, so they're addressed by array index.
+     If the request had a single item, the whole request is gone server-side
+     and dropped from the list too. */
+  const removeItem = async (requestId, itemIndex) => {
+    if (!window.confirm("Remove this item from the request?")) return;
+    setRemovingId(itemIndex);
+    try {
+      const { data: result } = await api.delete(
+        `/requests/my/${requestId}/items/${itemIndex}`,
+      );
+      setData((prev) => {
+        const requests = prev.requests
+          .filter((r) => r._id !== requestId || !result.deleted)
+          .map((r) =>
+            r._id === requestId
+              ? {
+                  ...r,
+                  items: r.items.filter((_, i) => i !== itemIndex),
+                }
+              : r,
+          );
+        return { ...prev, requests, total: requests.length };
+      });
+    } catch (e) {
+      alert(getError(e));
+    } finally {
+      setRemovingId(null);
+    }
+  };
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
@@ -69,7 +101,50 @@ export default function MyRequests() {
               </button>
               {openId === r._id && (
                 <div className="mt-4 border-t border-brand-100 pt-4">
-                  <RequestSummary request={r} />
+                  {r.status === "new" ? (
+                    <div className="divide-y divide-brand-100">
+                      {r.items.map((i, idx) => (
+                        <div
+                          key={idx}
+                          className="flex items-center justify-between py-2 text-sm"
+                        >
+                          <span className="text-brand-800">
+                            {i.name}{" "}
+                            <span className="text-brand-400">
+                              × {i.quantity}
+                            </span>
+                          </span>
+                          <span className="flex items-center gap-3">
+                            <span className="font-medium text-brand-900">
+                              ${(i.price * i.quantity).toFixed(2)}
+                            </span>
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                removeItem(r._id, idx);
+                              }}
+                              disabled={removingId === idx}
+                              className="rounded px-2 py-1 text-xs font-medium text-red-500 hover:bg-red-50 disabled:opacity-50"
+                              title="Remove item"
+                            >
+                              {removingId === idx ? "Removing…" : "Remove"}
+                            </button>
+                          </span>
+                        </div>
+                      ))}
+                      <div className="flex items-center justify-between border-t border-brand-100 pt-3 text-sm font-semibold">
+                        <span>Total</span>
+                        <span>
+                          $
+                          {r.items
+                            .reduce((s, i) => s + i.price * i.quantity, 0)
+                            .toFixed(2)}
+                        </span>
+                      </div>
+                    </div>
+                  ) : (
+                    <RequestSummary request={r} />
+                  )}
                   {r.message && (
                     <p className="mt-3 rounded-lg bg-brand-50 p-3 text-sm text-brand-600">
                       Your message: {r.message}
