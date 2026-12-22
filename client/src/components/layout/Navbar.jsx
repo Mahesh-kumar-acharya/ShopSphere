@@ -1,5 +1,6 @@
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import { useCart } from "../../context/CartContext";
 import { useState } from "react";
 
 const customerLinks = [
@@ -11,6 +12,7 @@ const customerLinks = [
 
 export default function Navbar() {
   const { user, logout } = useAuth();
+  const { totalItems } = useCart();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
 
@@ -44,6 +46,32 @@ export default function Navbar() {
         </nav>
 
         <div className="hidden items-center gap-3 md:flex">
+          <Link
+            to="/cart"
+            className="relative rounded-lg p-2 text-brand-700 hover:bg-brand-100"
+            aria-label={`Cart, ${totalItems} item${totalItems !== 1 ? "s" : ""}`}
+          >
+            <svg
+              className="h-6 w-6"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M2.25 3h1.5l1.5 12.75A1.5 1.5 0 006.74 17h11.02a1.5 1.5 0 001.47-1.19L21 7.5H4.5"
+              />
+              <circle cx="9" cy="20.25" r="1.2" fill="currentColor" stroke="none" />
+              <circle cx="17.25" cy="20.25" r="1.2" fill="currentColor" stroke="none" />
+            </svg>
+            {totalItems > 0 && (
+              <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-accent-500 px-1 text-[11px] font-bold text-white">
+                {totalItems}
+              </span>
+            )}
+          </Link>
           {user ? (
             <>
               {user.role === "admin" && (
@@ -73,11 +101,37 @@ export default function Navbar() {
           )}
         </div>
 
-        <button
-          className="md:hidden"
-          onClick={() => setOpen(!open)}
-          aria-label="Menu"
-        >
+        <div className="flex items-center gap-2 md:hidden">
+          <Link
+            to="/cart"
+            className="relative rounded-lg p-2 text-brand-700 hover:bg-brand-100"
+            aria-label="Cart"
+          >
+            <svg
+              className="h-6 w-6"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M2.25 3h1.5l1.5 12.75A1.5 1.5 0 006.74 17h11.02a1.5 1.5 0 001.47-1.19L21 7.5H4.5"
+              />
+              <circle cx="9" cy="20.25" r="1.2" fill="currentColor" stroke="none" />
+              <circle cx="17.25" cy="20.25" r="1.2" fill="currentColor" stroke="none" />
+            </svg>
+            {totalItems > 0 && (
+              <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-accent-500 px-1 text-[11px] font-bold text-white">
+                {totalItems}
+              </span>
+            )}
+          </Link>
+          <button
+            onClick={() => setOpen(!open)}
+            aria-label="Menu"
+          >
           <svg
             className="h-6 w-6 text-brand-800"
             fill="none"
@@ -90,7 +144,8 @@ export default function Navbar() {
               <path strokeLinecap="round" d="M4 7h16M4 12h16M4 17h16" />
             )}
           </svg>
-        </button>
+          </button>
+        </div>
       </div>
 
       {open && (
@@ -106,6 +161,13 @@ export default function Navbar() {
                 {l.label}
               </NavLink>
             ))}
+            <Link
+              to="/cart"
+              onClick={() => setOpen(false)}
+              className="text-sm font-medium text-brand-700"
+            >
+              Cart {totalItems > 0 && `(${totalItems})`}
+            </Link>
             <div className="mt-2 border-t border-brand-100 pt-3">
               {user ? (
                 <>

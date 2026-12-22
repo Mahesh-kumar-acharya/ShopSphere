@@ -2,6 +2,7 @@
 import { useParams, useNavigate, Link, useLocation } from "react-router-dom";
 import { api, getError } from "../services/api";
 import { useAuth } from "../context/AuthContext";
+import { useCart } from "../context/CartContext";
 import { Spinner, EmptyState, ErrorState } from "../components/common/UIStates";
 import { toast } from "../components/common/Toast";
 
@@ -11,6 +12,7 @@ export default function ProductDetails() {
   const navigate = useNavigate();
   const location = useLocation();
   const { user } = useAuth();
+  const { addItem } = useCart();
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -59,6 +61,13 @@ export default function ProductDetails() {
       return;
     }
     setConfirming(true);
+  };
+
+  const handleAddToCart = () => {
+    const res = addItem(product, qty);
+    if (res.error) toast(res.error, "error");
+    else if (res.warning) toast(res.warning, "info");
+    else toast(`${product.name} added to cart`);
   };
 
   const submitRequest = async () => {
@@ -190,6 +199,9 @@ export default function ProductDetails() {
                   Request to Buy â€” ${total}
                 </button>
               </div>
+              <button className="btn-outline mt-3 w-full" onClick={handleAddToCart}>
+                Add to Cart
+              </button>
               <p className="mt-2 text-xs text-brand-400">
                 No online payment. We contact you to finalize your order
                 personally.

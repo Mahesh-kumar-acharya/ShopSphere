@@ -11,6 +11,7 @@ import ProductDetails from "./pages/ProductDetails";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import MyRequests from "./pages/MyRequests";
+import Cart from "./pages/Cart";
 import About from "./pages/About";
 
 // Admin
@@ -52,6 +53,7 @@ export default function App() {
                 <Route path="/products/:id" element={<ProductDetails />} />
                 <Route path="/login" element={<Login />} />
                 <Route path="/register" element={<Register />} />
+                <Route path="/cart" element={<Cart />} />
                 <Route
                   path="/my-requests"
                   element={

@@ -1,4 +1,6 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { useCart } from "../../context/CartContext";
+import { toast } from "../common/Toast";
 
 const STATUS_STYLES = {
   new: "bg-blue-100 text-blue-700",
@@ -20,8 +22,20 @@ export function StatusBadge({ status }) {
 }
 
 export default function ProductCard({ product }) {
+  const navigate = useNavigate();
+  const { addItem, quantityOf } = useCart();
   const available = Math.max(0, product.stock - product.reservedStock);
+  const inCart = quantityOf(product._id);
   const img = product.images?.[0];
+
+  const handleAdd = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const res = addItem(product, 1);
+    if (res.error) toast(res.error, "error");
+    else if (res.warning) toast(res.warning, "info");
+    else toast(`${product.name} added to cart`);
+  };
 
   return (
     <Link
@@ -71,6 +85,25 @@ export default function ProductCard({ product }) {
             {available > 0 ? `${available} available` : "Unavailable"}
           </span>
         </div>
+        <button
+          onClick={handleAdd}
+          disabled={available === 0}
+          className="btn-primary mt-3 w-full disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {available === 0
+            ? "Out of stock"
+            : inCart > 0
+              ? `In cart (${inCart}) — add more`
+              : "Add to Cart"}
+        </button>
+        {inCart > 0 && available > 0 && (
+          <Link
+            to="/cart"
+            className="mt-2 block text-center text-xs font-medium text-brand-600 hover:text-brand-800"
+          >
+            View cart
+          </Link>
+        )}
       </div>
     </Link>
   );
